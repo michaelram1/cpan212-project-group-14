@@ -8,3 +8,5 @@ out/
 coverage/
 .DS_Store
 *.log
+jar.txt
+other-jar.txt

@@ -1,22 +1,36 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import mongoose from 'mongoose';
-import { app } from '../src/app.js';
+import { createApp } from '../src/app.js';
+import session from 'express-session';
+import { User } from '../src/models/User.js';
+import { randomUUID } from 'node:crypto';
 
 test('trip/expense CRUD, validation, 404 and delete cascade', { skip: !process.env.MONGODB_TEST_URI }, async () => {
   mongoose.set('sanitizeFilter', true);
   await mongoose.connect(process.env.MONGODB_TEST_URI);
   let createdId;
+  process.env.SESSION_SECRET ||= randomUUID();
+  const app=createApp(new session.MemoryStore());
+  await User.init();
+  const emails=[`${randomUUID()}@example.test`,`${randomUUID()}@example.test`];
+  let cookie="";
   const server = await new Promise((resolve) => {
     const instance = app.listen(0, () => resolve(instance));
   });
   const origin = `http://127.0.0.1:${server.address().port}`;
   const request = (path, method = 'GET', body) => fetch(`${origin}${path}`, {
     method,
-    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(cookie ? {cookie} : {}) },
     body: body ? JSON.stringify(body) : undefined
   });
   try {
+    assert.equal((await request('/api/trips','POST',{})).status,401);
+    const register=await request('/api/auth/register','POST',{email:emails[0],password:'integration-test-only'});
+    assert.equal(register.status,201);
+    cookie=register.headers.get('set-cookie').split(';')[0];
+    const ownerCookie=cookie;
+    assert.equal((await request('/api/auth/me')).status,200);
     const list = await request('/api/trips');
     assert.equal(list.status, 200);
     assert.ok(Array.isArray((await list.json()).items));
@@ -60,6 +74,15 @@ test('trip/expense CRUD, validation, 404 and delete cascade', { skip: !process.e
     assert.equal(expenseList.status, 200);
     assert.equal((await expenseList.json()).items.length, 1);
 
+    cookie='';
+    const other=await request('/api/auth/register','POST',{email:emails[1],password:'integration-test-only'});
+    assert.equal(other.status,201);
+    cookie=other.headers.get('set-cookie').split(';')[0];
+    assert.equal((await request(`/api/trips/${trip.id}`,'DELETE')).status,403);
+    assert.equal((await request(`/api/expenses/${expense.id}`,'PATCH',{title:'Blocked'})).status,403);
+    assert.equal((await request('/api/auth/logout','POST')).status,204);
+    assert.equal((await request('/api/auth/me')).status,401);
+    cookie=ownerCookie;
     const deleteTrip = await request(`/api/trips/${trip.id}`, 'DELETE');
     assert.equal(deleteTrip.status, 204);
     const childGone = await request(`/api/expenses/${expense.id}`);
@@ -72,6 +95,7 @@ test('trip/expense CRUD, validation, 404 and delete cascade', { skip: !process.e
   } finally {
     if (createdId) await request(`/api/trips/${createdId}`, 'DELETE');
     await new Promise((resolve, reject) => server.close((err) => err ? reject(err) : resolve()));
+    for(const email of emails) await User.deleteOne({email});
     await mongoose.disconnect();
   }
 });

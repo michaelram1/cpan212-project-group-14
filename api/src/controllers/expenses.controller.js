@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { assertOwner } from '../middleware/auth.js';
 import { Expense } from '../models/Expense.js';
 import { findTrip } from './trips.controller.js';
 import { rateService } from '../services/rates.service.js';
@@ -33,11 +34,13 @@ export async function getExpense(req, res) {
 export async function createExpense(req, res) {
   const input = parseInput(createExpenseSchema, req.body);
   const trip = await findTrip(input.tripId);
+  assertOwner(req, trip);
   const fx = await rateService.convert(input.originalCurrency, trip.budgetCurrency, input.amountOriginal);
-  res.status(201).json(await Expense.create({ ...input, convertedAmount: fx.convertedAmount, fxRate: fx.rate, fxRateDate: fx.rateDate }));
+  res.status(201).json(await Expense.create({ ...input, owner: req.session.userId, convertedAmount: fx.convertedAmount, fxRate: fx.rate, fxRateDate: fx.rateDate }));
 }
 export async function updateExpense(req, res) {
   const item = await findExpense(req.params.id);
+  assertOwner(req, item);
   const input = parseInput(updateExpenseSchema, req.body);
   requireNonEmptyUpdate(input);
   const trip = await findTrip(item.tripId);
@@ -51,6 +54,7 @@ export async function updateExpense(req, res) {
 }
 export async function deleteExpense(req, res) {
   const item = await findExpense(req.params.id);
+  assertOwner(req, item);
   await Expense.deleteOne({ _id: item._id });
   res.status(204).end();
 }

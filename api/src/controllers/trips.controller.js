@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { assertOwner } from '../middleware/auth.js';
 import { Trip } from '../models/Trip.js';
 import { Expense } from '../models/Expense.js';
 import { HttpError } from '../lib/httpError.js';
@@ -37,10 +38,11 @@ export async function getTrip(req, res) { res.json(await findTrip(req.params.id)
 export async function createTrip(req, res) {
   const input = parseInput(createTripSchema, req.body);
   validateTripDates(input);
-  res.status(201).json(await Trip.create(input));
+  res.status(201).json(await Trip.create({ ...input, owner: req.session.userId }));
 }
 export async function updateTrip(req, res) {
   const trip = await findTrip(req.params.id);
+  assertOwner(req, trip);
   const input = parseInput(updateTripSchema, req.body);
   requireNonEmptyUpdate(input);
   validateTripDates({ ...trip.toObject(), ...input });
@@ -50,6 +52,7 @@ export async function updateTrip(req, res) {
 }
 export async function deleteTrip(req, res) {
   const trip = await findTrip(req.params.id);
+  assertOwner(req, trip);
   await Expense.deleteMany({ tripId: trip._id });
   await Trip.deleteOne({ _id: trip._id });
   res.status(204).end();

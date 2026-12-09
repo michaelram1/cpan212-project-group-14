@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import AuthNav from './AuthNav';
 import { usePathname } from 'next/navigation';
 import { useSelectedTrip } from './TripSelectionProvider';
 
@@ -14,8 +15,9 @@ export default function Header() {
         <Link href="/trips/new" className={pathname === '/trips/new' ? 'active' : ''}>New trip</Link>
         {selectedTripId && <>
           <Link href={`/trips/${selectedTripId}`}>Current trip</Link>
-          <Link href={`/trips/${selectedTripId}/edit`}>Edit trip</Link>
+
         </>}
+        <AuthNav/>
       </nav>
     </div>
   </header>;

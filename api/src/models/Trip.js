@@ -5,6 +5,7 @@ export const dateField = { type: String, required: true, validate: { validator: 
 export const positive = { type: Number, required: true, validate: { validator: v => Number.isFinite(v) && v > 0, message: 'Must be positive' } };
 export const jsonOptions = { versionKey: false, transform(_doc, ret) { ret.id = String(ret._id); delete ret._id; } };
 const schema = new mongoose.Schema({
+  owner: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, immutable: true, index: true },
   title: { type: String, required: true, trim: true, minlength: 3, maxlength: 80 },
   destination: { type: String, required: true, trim: true, minlength: 2, maxlength: 80 },
   startDate: dateField, endDate: dateField,

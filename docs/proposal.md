@@ -1,7 +1,7 @@
 # TripTally — M1 Proposal and API Design
 
 **Group number:** `14`  
-**Members and GitHub usernames:** `[FILL IN]`  
+**Members and GitHub usernames:** Yudesh Rameshwar (Michaelram1) 
 **Public repository:** `https://github.com/michaelram1/cpan212-project-group-14`
 
 ## 1. Problem and users
@@ -174,6 +174,3 @@ cpan212-project-group-14/
 
 Root README needs real member names and GitHub usernames. `.gitignore` covers `.env` and `node_modules/`.
 
-## 9. Contributions and submission
-
-Each member must make their own Git commits. Fill the `M1` section of CONTRIBUTIONS.md with actual work and matching commits. In Blackboard, one person submits the public GitHub repository URL in the **M1 group dropbox**, **not** this Markdown file or a zip attachment. Follow instructor-approved extensions if applicable.
